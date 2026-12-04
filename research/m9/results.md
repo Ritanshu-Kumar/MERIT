@@ -5,7 +5,7 @@
 **Historical research snapshot — M9 Date 1.**
 
 > This document records the earlier single-date M9 analysis using 30 July 2019 data. Its statement that independent-date validation was deferred reflects the status of that experiment at the time it was written. The August 2019 cross-date evaluation was conducted later.
-> See [the consolidated final report](final_report.md) for the current findings and limitations.
+>See [the consolidated final report](../final_report.md) for the current findings and limitations.
 
 **Research Complete — Date1**
 
@@ -16,7 +16,7 @@ Dataset:
 
 Important limitation:
 - Results are single-date and exploratory.
-- Independent-date validation is deferred because no second raw ITCH date is currently available.
+- At the time this snapshot was written, independent-date validation was deferred because a second raw ITCH date was not yet available. The later August 2019 cross-date evaluation is documented in [the consolidated final report](../final_report.md).
 
 ---
 
@@ -172,15 +172,11 @@ Therefore the M9.5 BUY/SELL asymmetry is not attributable to the previously iden
 
 ## Validation status
 
-M9 currently has only one empirical date.
+The findings in this document belong to the original single-date experiment using 2019-07-30 data.
 
-Independent-date validation is therefore **deferred**, not claimed.
+A later August 2019 cross-date evaluation was conducted and is documented in [the consolidated final report](../final_report.md).
 
-The current findings should be interpreted as:
-
-> single-date exploratory evidence from the 2019-07-30 Nasdaq ITCH sample.
-
-A second independent date should be acquired before making claims about generalization across dates or market regimes.
+The results below should still be interpreted as single-date exploratory findings. They should not be confused with the later cross-date evaluation.
 
 ---
 

@@ -47,7 +47,7 @@ def main() -> None:
 
         valid = mid.notna() & ts.notna() & fill_ts.notna()
 
-                # Current M9 convention: use the last midpoint observed
+        # Current M9 convention: use the last midpoint observed
         # at or before the requested horizon from the fill timestamp.
         target_ts = fill_ts + offset_ns
         age_ns = target_ts[valid] - ts[valid]
