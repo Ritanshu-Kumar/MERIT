@@ -38,7 +38,7 @@ Thumbs.db
 
 # Generated research outputs are ignored by default.
 # Only curated summaries and reports are retained in Git.
- /research/*
+/research/*
 !/research/*.md
 
 # Regular-session markout summaries
