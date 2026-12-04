@@ -345,7 +345,7 @@ The deviation record is not a preregistration and does not retroactively make th
 
 ## 10. Software validation and reproducibility
 
-The latest verified GitHub Actions run at commit `853a4567e309d447c7a4a7338d9403acf8ee3760` completed successfully on 4 December 2026.
+The GitHub Actions run for the M9 audit-fix commit (`8ba402a8f91a15674d592d8959b5f9680ec2500a`) completed successfully on 4 December 2026.
 
 - Python: 3.12
 - Core-package Ruff checks: passed
