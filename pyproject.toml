@@ -22,7 +22,8 @@ dependencies = [
 dev = [
     "pytest>=8.0",
     "ruff>=0.6",
-    "mypy>=1.10"
+    "mypy>=1.10",
+    "scikit-learn>=1.5"
 ]
 
 [tool.setuptools.packages.find]
