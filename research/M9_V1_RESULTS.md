@@ -1,5 +1,11 @@
 # MERIT M9 v1 — Research Results
 
+> **Historical research snapshot — M9 v1.**
+>
+> This document records an earlier single-date M9 experiment. Its model results, execution assumptions and test count belong to that historical experiment and should not be confused with the later July-trained/August-evaluated cross-date analysis.
+>
+> The current consolidated findings are in [research/final_report.md](final_report.md). The latest separately verified GitHub Actions run at commit `853a4567` passed 278 tests; the test count reported below belongs to this earlier snapshot.
+
 ## Objective
 
 Evaluate whether a machine-learning fill-outcome ranking improves the

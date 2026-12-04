@@ -47,19 +47,19 @@ def main() -> None:
 
         valid = mid.notna() & ts.notna() & fill_ts.notna()
 
-        # A future midpoint should be observed at or after
-        # the requested horizon measured from the fill time.
+                # Current M9 convention: use the last midpoint observed
+        # at or before the requested horizon from the fill timestamp.
         target_ts = fill_ts + offset_ns
-        delay_ns = ts[valid] - target_ts[valid]
+        age_ns = target_ts[valid] - ts[valid]
 
-        median_delay_ms = (
-            round(float(delay_ns.median()) / 1_000_000, 3)
-            if len(delay_ns)
+        median_age_ms = (
+            round(float(age_ns.median()) / 1_000_000, 3)
+            if len(age_ns)
             else None
         )
-        p90_delay_ms = (
-            round(float(delay_ns.quantile(0.90)) / 1_000_000, 3)
-            if len(delay_ns)
+        p90_age_ms = (
+            round(float(age_ns.quantile(0.90)) / 1_000_000, 3)
+            if len(age_ns)
             else None
         )
 
@@ -68,19 +68,23 @@ def main() -> None:
         print("  Missing midpoint timestamp:", int(ts.isna().sum()))
         print("  Valid midpoint/timestamp pairs:", int(valid.sum()))
         print(
-            "  Timestamp before target:",
-            int(delay_ns.lt(0).sum()),
+            "  Timestamp before fill:",
+            int(ts[valid].lt(fill_ts[valid]).sum()),
+        )
+        print(
+            "  Timestamp after target:",
+            int(age_ns.lt(0).sum()),
         )
         print(
             "  Timestamp exactly at target:",
-            int(delay_ns.eq(0).sum()),
+            int(age_ns.eq(0).sum()),
         )
         print(
             "  Timestamp at/after regular close:",
             int(ts.ge(CLOSE_NS).sum()),
         )
-        print("  Median delay after target (ms):", median_delay_ms)
-        print("  90th-percentile delay (ms):", p90_delay_ms)
+        print("  Median age before target (ms):", median_age_ms)
+        print("  90th-percentile age before target (ms):", p90_age_ms)
 
     print("\nFILL COUNTS BY SYMBOL AND SIDE")
     print(pd.crosstab(fills["symbol"], fills["quote_side"]).to_string())

@@ -1,341 +1,292 @@
-# MERIT
+# MERIT — Applied ML for Market Microstructure
 
 **Market Execution, Risk & Intelligence Testbed**
 
-MERIT is a first-principles research framework for studying **quantitative equity market making**.
+MERIT is an applied machine-learning research platform for studying temporal prediction and decision evaluation using high-frequency equity-market data.
 
-The project is designed to answer a difficult question:
+The project investigates whether information from Level-2 order-book state, market imbalance, spread dynamics and recent order flow can predict passive-quote outcomes—and whether those predictions improve downstream decision value.
 
-> Can market-microstructure information be used to make better liquidity-provision and quoting decisions after realistic execution costs, inventory effects, and risk constraints?
+The central research question is:
 
-MERIT is not intended to reproduce the proprietary strategies of firms such as Jane Street or Citadel Securities. Instead, the goal is to build the research infrastructure ourselves, establish rigorous baselines, formulate testable hypotheses, and develop our own market-making mechanisms through reproducible experimentation.
+> Can market-microstructure features predict quote outcomes, and does using those predictions lead to better economic decisions than a frozen rule-based baseline?
 
-MERIT is a **research laboratory**, not a production trading bot. No real-money trading is part of the core project, and no market-making performance claims are made until they are backed by frozen, out-of-sample results.
+MERIT combines event-driven market-data processing, Level-2 order-book reconstruction, feature engineering, outcome modelling, hypothetical execution approximations, risk controls and statistical evaluation.
 
----
+It is a research and simulation platform, not a production trading bot. The project does not claim to demonstrate a profitable live strategy.
 
-## Table of Contents
+## Project highlights
 
-- [Research Philosophy](#research-philosophy)
-- [What MERIT Is Studying](#what-merit-is-studying)
-- [System Architecture](#system-architecture)
-- [Universe Expansion](#universe-expansion)
-- [Development Roadmap](#development-roadmap)
-- [Trade Accounting & Reporting](#trade-accounting--reporting)
-- [Execution Realism](#execution-realism)
-- [Data](#data)
-- [Research Protocol](#research-protocol)
-- [What Counts as a Successful Result?](#what-counts-as-a-successful-result)
-- [Reproducibility](#reproducibility)
-- [Repository Structure](#repository-structure)
-- [Current Status](#current-status)
-- [Long-Term Goal](#long-term-goal)
+- Developed Python components for event processing, Level-2 book reconstruction, market-microstructure features, hypothetical execution and portfolio/risk modelling.
+- Built temporal research workflows for fill outcomes, adverse selection and post-fill markout analysis.
+- Implemented a Logistic Regression classifier to estimate three candidate outcomes: `FILL`, `ADVERSE` and `TIMEOUT`.
+- Compared an ML-based ranking against a frozen spread-and-imbalance heuristic.
+- Implemented cross-date exploratory evaluation, timestamp-integrity checks, candidate-level economic diagnostics and time-block bootstrap uncertainty analysis.
+- Added automated tests and GitHub Actions CI.
 
----
+## Research findings
 
-## Research Philosophy
+| Study | Finding | Interpretation |
+|---|---|---|
+| M8 frozen heuristic | Selected observations showed approximately +1.512 bps higher one-second conditional post-fill return than unselected observations in the documented test sample. | Evidence of conditional fill-quality information, not strategy P&L. |
+| Earlier M9 outcome modelling | Fill-outcome AUC increased from approximately 0.7376 to 0.7435 after recent-flow features were added. | Recent order flow contained incremental information in the single-date experiment. |
+| M9 cross-date economics | The frozen ML threshold selected more full fills than M8, but its central economic comparison was inconclusive. | More predicted/observed fills did not establish better economic value. |
+| M9 activity-matched diagnostic | The retrospective activity-matched ML proxy was worse than M8 in all three tested fee/horizon scenarios. | The result does not support an economic improvement over the frozen M8 rule. |
 
-MERIT follows a research-first approach:
+**Current research status:** M9 is an exploratory research release. It has not demonstrated an economic advantage over M8. The August 2019 evaluation date was inspected during development and is not an untouched confirmatory test.
 
-1. Build the infrastructure from first principles.
-2. Reconstruct the market from Level-2 order-book data.
-3. Create a deterministic event-driven simulator.
-4. Establish a deliberately simple market-making baseline.
-5. Model execution, latency, fees, partial fills, and queue effects realistically.
-6. Separate strategy decisions from risk controls.
-7. Freeze hypotheses, metrics, and test sets before final evaluation.
-8. Test proposed mechanisms out of sample across multiple stocks and market regimes.
-9. Report failures as well as successful results.
-10. Avoid novelty claims without serious prior-art research.
+See [research/final_report.md](research/final_report.md) for the consolidated methodology, results, limitations and conclusions.
 
-## What MERIT Is Studying
+## Machine-learning workflow
 
-The research is centered on market microstructure and liquidity provision. Potential signals and mechanisms include:
+The cross-date M9 classifier uses Logistic Regression to estimate three candidate outcomes:
 
-- Order-book imbalance
-- Trade flow and signed volume
-- Short-horizon volatility
-- Liquidity and spread regimes
-- Adverse selection
-- Inventory pressure
-- Latency and quote staleness
-- Short-horizon price dynamics
-- State-dependent quote placement and sizing
+- `FILL`
+- `ADVERSE`
+- `TIMEOUT`
 
-These are research directions, not predetermined conclusions. The eventual strategy will be developed only after the simulator, baseline, exploratory analysis, and literature review establish a defensible research question.
+**Numeric features:**
 
-## System Architecture
+- Imbalance
+- Relative spread
+- Change in imbalance
+- Change in microprice
+- Change in spread
+- Initial queue ahead
 
-```text
-                    EQUITY MARKET DATA
-                            │
-                            ▼
-                    EVENT NORMALIZER
-                            │
-                            ▼
-                  PER-SYMBOL LOCAL L2 BOOK
-                            │
-                            ▼
-                MICROSTRUCTURE FEATURES
-                            │
-                            ▼
-                    MARKET-MAKING STRATEGY
-                            │
-                            ▼
-                       RISK ENGINE
-                            │
-                            ▼
-                    EXECUTION SIMULATOR
-                            │
-                            ▼
-                          FILLS
-                            │
-                            ▼
-                    PORTFOLIO / P&L
-                            │
-                            ▼
-                       TRADE LEDGER
-                            │
-                            ▼
-                    REPORTING / ANALYSIS
-```
+**Categorical features:**
 
-Every stateful component is designed to be symbol-aware and symbol-agnostic at the same time: the code does not hardcode a specific ticker, while each symbol maintains its own book, features, position, risk state, and ledger.
+- Symbol
+- Quote side
 
-This allows the same codebase to scale from one stock to a larger research universe.
+The model's ranking score is:
 
-## Universe Expansion
+`P(FILL) - P(ADVERSE)`
 
-MERIT is architected for a growing equity universe, but the research rollout is deliberately staged.
+The M8 benchmark uses the frozen score:
+
+`relative_spread × 100 × signed_imbalance`
+
+with threshold:
+
+`0.00957966`
+
+The M9 threshold is selected using July training data to approximate the M8 training selection rate.
+
+The cross-date experiment uses July 30, 2019 for training and August 30, 2019 for exploratory evaluation, across AAPL, AMZN, GOOG, INTC and MSFT.
+
+The two regular-session, one-second sampled datasets contain 233,950 rows each, or 467,900 rows combined.
+
+The cross-date experiment evaluates economic proxies. It does not report a separate August classification AUC, calibration study or a complete expected-net-payoff model. The ranking score must not be interpreted as calibrated expected economic value.
+
+## Main economic result
+
+In the central scenario (100 ms markout horizon, assumed 0.5 bps fee and no quantity haircut):
+
+| Policy | Selected candidates | Full fills | Net proxy | Net per selected candidate |
+|---|---:|---:|---:|---:|
+| M8 frozen rule | 47,766 | 91 | −$385.88 | −$0.008079 |
+| M9 frozen threshold | 40,434 | 499 | −$354.26 | −$0.008762 |
+| M9 activity-matched diagnostic | 47,766 | 221 | −$574.68 | −$0.012031 |
+
+The frozen-threshold M9-minus-M8 difference was approximately −$0.000683 per selected candidate, with a 95% 60-second block-bootstrap interval of approximately [−$0.004877, +$0.004001]. The interval includes zero.
+
+The activity-matched diagnostic uses August M8 selection counts within each symbol and quote side, then ranks August candidates by the M9 score. It is a retrospective diagnostic, not a frozen deployable policy. Its central M9-minus-M8 difference was approximately −$0.003953 per selected candidate, with a 95% interval of approximately [−$0.006051, −$0.001972].
+
+The candidate-level economic calculation excludes partial quantities associated with `ADVERSE` outcomes. It therefore does not account for every executed quantity or its associated fees. The figures are simplified proxies, not complete portfolio P&L.
+
+The all-sampled-candidates result is a diagnostic that evaluates all sampled quote opportunities. It is not a true never-quote baseline.
+
+## System architecture
 
 ```text
-T0 → 1 symbol
-T1 → 5–10 symbols
-T2 → 20–40 symbols
-T3 → Full liquid universe
+NASDAQ ITCH MARKET EVENTS
+          |
+          v
+EVENT NORMALIZATION
+          |
+          v
+SYMBOL-SPECIFIC LEVEL-2 BOOK
+          |
+          v
+TEMPORAL / MICROSTRUCTURE FEATURES
+          |
+          v
+OUTCOME MODELLING
+(FILL / ADVERSE / TIMEOUT)
+          |
+          v
+POLICY RANKING
+(M8 HEURISTIC vs M9 ML SCORE)
+          |
+          v
+HYPOTHETICAL EXECUTION / RISK APPROXIMATIONS
+          |
+          v
+MARKOUT AND ECONOMIC EVALUATION
+          |
+          v
+TIME-BLOCK BOOTSTRAP + RESEARCH REPORT
 ```
 
-**T0 — Single Name**
-Prove that the complete system works end-to-end:
-- Local order book
-- Feature generation
-- Baseline market maker
-- Execution
-- Risk
-- Portfolio accounting
-- Trade ledger
-- Reporting
-
-**T1 — Small Basket**
-Demonstrate that the architecture is genuinely symbol-agnostic and that:
-- Multiple independent books work correctly
-- Positions remain isolated
-- Trade ledgers remain isolated
-- Portfolio-level P&L aggregates correctly
-- No cross-symbol state leakage occurs
-
-**T2 — Research Basket**
-Use a sector- and market-condition-diverse basket large enough to investigate whether a research mechanism generalizes beyond a single stock. The current target is approximately 20–40 symbols.
-
-**T3 — Full Liquid Universe**
-Optionally expand to a clearly defined liquid-equity universe using an explicit liquidity criterion rather than claiming to model every listed ticker. This is a later-stage extension, not a prerequisite for the core research result.
-
-## Development Roadmap
-
-| Milestone | Description |
-|---|---|
-| **M0 — Research Infrastructure** | Repository, environment, configuration, logging, testing, documentation, and experiment metadata. |
-| **M1 — Portfolio & Wallet** | Cash, positions, fees, order accounting, trade ledger, and realized/unrealized P&L. |
-| **M2 — Deterministic Simulator** | Event-driven market replay with reproducible results. |
-| **M3 — Local L2 Order Book** | Incremental reconstruction and validation of per-symbol order books. |
-| **M4 — Market-Microstructure Features** | Order-book, trade-flow, volatility, liquidity, and inventory features. |
-| **M5 — Baseline Market Maker** | A deliberately simple frozen baseline used as the primary controlled comparison. |
-| **M6 — Risk Engine** | Per-symbol and portfolio-level exposure limits, loss controls, stale-data protection, and kill switches. |
-| **M7 — Realistic Execution** | Latency, fees, spread costs, slippage, partial fills, and an explicit L2 queue-position approximation. |
-| **M8 — Original Research** | Formulate, preregister, and test an original state-dependent market-making mechanism. |
-| **M9 — ML Extension** *(optional)* | Machine-learning extensions after the non-ML mechanism is understood. |
-| **M10 — Robustness & Portfolio Research** *(optional)* | Broader-universe validation, cross-symbol research, correlation analysis, and related extensions. |
-
-## Trade Accounting & Reporting
-
-Trade accounting is a core part of MERIT. Every simulated fill is recorded with enough information to reconstruct the complete trading history.
-
-**Example ledger entry:**
-
-| Timestamp | Symbol | Side | Qty | Price | Fee | Position | Realized P&L |
-|---|---|---|---|---|---|---|---|
-| 09:30:01.245 | AAPL | BUY | 100 | 50.10 | ... | +100 | — |
-| 09:30:03.882 | AAPL | SELL | 100 | 50.18 | ... | 0 | +8.00 |
-
-At the end of a simulation, MERIT reports both per-symbol and portfolio-level results, including:
-
-- Starting capital
-- Total buys
-- Total sells
-- Total fees
-- Realized P&L
-- Unrealized P&L
-- Final equity
-- Maximum position
-- Maximum exposure
-- Maximum drawdown
-- Turnover
-- Fill rate
-
-The trade ledger is the source of truth for these calculations.
-
-## Execution Realism
-
-A market-making simulation cannot assume that every submitted quote is filled. MERIT therefore models:
-
-- Decision-to-arrival latency
-- Limit and market orders where supported
-- Partial fills
-- Cancellation
-- Fees
-- Spread costs
-- Slippage
-- Order lifecycle
-- Queue-position effects
-
-Level-2 data provides aggregated quantity at each price rather than individual order identities. Therefore, exact queue position is not observable from L2 alone. MERIT explicitly models estimated queue position using documented assumptions rather than presenting it as ground truth.
+Level-2 feeds expose aggregated displayed depth rather than individual order identities. Exact queue position is therefore not observable from the data alone. MERIT estimates queue position using explicit assumptions; it does not treat that estimate as ground truth.
 
 ## Data
 
-The initial asset class is **US equities**.
+The M9 experiments use Nasdaq TotalView ITCH 5.0 data for five US equities:
 
-The data layer is intentionally separated from the rest of the architecture so that a dataset or vendor can be changed through a documented protocol change rather than by rewriting the simulator or strategy.
+- AAPL
+- AMZN
+- GOOG
+- INTC
+- MSFT
 
-The selected feed will be documented with:
+The two dates used in the cross-date analysis are:
 
-- Vendor
-- Venue
-- Feed type
-- Schema
-- Historical availability
-- Timestamp semantics
-- Licensing
-- Known limitations
-- Exact dataset/version used
+- 30 July 2019
+- 30 August 2019
 
-## Research Protocol
-
-Before final test-period evaluation, MERIT will freeze:
-
-- Research hypothesis
-- Primary metric
-- Secondary metrics
-- Baseline definition
-- Training/validation/test split
-- Exact symbol set
-- Minimum improvement criterion
-- Robustness checks
-- Failure criteria
+The raw local source files are:
 
 ```text
-HYPOTHESIS + METRIC + THRESHOLD + TEST WINDOWS + SYMBOL SET
-                            │
-                            ▼
-                           FREEZE
-                            │
-                            ▼
-                        RUN TEST
-                            │
-                            ▼
-                          REPORT
+data/itch/07302019.NASDAQ_ITCH50.gz
+data/itch/08302019.NASDAQ_ITCH50.gz
 ```
 
-Test-period results must not influence feature selection, hyperparameters, architecture, thresholds, or symbol selection.
+The generated regular-session inputs required by the cross-date evaluation are:
 
-## What Counts as a Successful Result?
+```text
+research/m9_time_sampled_2019-07-30_regular_asof.csv
+research/m9_time_sampled_2019-08-30_regular_asof.csv
+```
 
-A strategy does not "beat the baseline" simply because it has higher raw P&L. MERIT evaluates performance using multiple dimensions, including:
+Raw ITCH files and the large generated intermediate datasets are not committed to the repository. A clean clone is therefore not sufficient to reproduce the full empirical analysis. The source data and generated intermediate inputs must first be made available locally.
 
-- Net realized spread
-- Sharpe ratio
-- Maximum drawdown
-- Fill rate
-- Inventory variance
-- Turnover
-- Adverse-selection / markout metrics
-- Fee burden
-- Cross-sectional consistency
-- Robustness across independent test periods
+Curated result summaries and diagnostic CSVs are committed under `research/`.
 
-A claimed improvement must survive predefined risk constraints and should not depend on a small number of cherry-picked symbols.
+## Quick start
 
-## Reproducibility
+Python 3.12 or newer is required.
 
-Every experiment records enough information to reproduce the result, including:
+Install the project and development dependencies:
 
-- Dataset
-- Dataset version / hash
-- Universe configuration
-- Code revision
-- Configuration
-- Random seed
-- Simulator version
-- Experiment configuration
+```bash
+python -m pip install -e ".[dev]"
+```
 
-Identical input data and configuration produce reproducible simulation results.
+Run the automated test suite:
 
-## Repository Structure
+```bash
+python -m pytest -q
+```
+
+The GitHub Actions workflow also runs Ruff against the core `src/` package:
+
+```bash
+ruff check src/ --select E4,E7,E9,F
+```
+
+## CI status
+
+At commit `853a4567e309d447c7a4a7338d9403acf8ee3760`, the GitHub Actions run completed successfully:
+
+- Python 3.12
+- Core-package Ruff checks passed
+- 278 tests passed
+
+This is the verified status of that commit. Subsequent changes should be checked using their own CI run.
+
+View the successful GitHub Actions run.
+
+## Reproducing the cross-date analysis
+
+The main evaluation scripts are:
+
+```text
+scripts/m9/evaluate_m9_cross_date_economics.py
+scripts/m9/evaluate_m9_cross_date_activity_matched.py
+```
+
+Both scripts expect the two generated regular-session input files listed in the [Data](#data) section.
+
+The scripts write curated summary and difference CSVs under `research/`.
+
+The large source datasets and generated time-sampled files are intentionally excluded from the repository. The full empirical analysis therefore requires those inputs to be obtained or regenerated locally before the scripts can be run.
+
+The automated software test suite does not require the large research datasets.
+
+## Repository structure
 
 ```text
 MERIT/
-├── data/                # datasets, manifests, and data metadata
-├── schemas/             # normalized market-event contracts
-├── book/                # local L2 order-book reconstruction
-├── simulator/            # deterministic event-driven replay
-├── portfolio/             # wallet, positions, P&L, trade ledger
-├── risk/                  # risk limits and kill switches
-├── strategy/              # baseline and research strategies
-├── execution/             # latency, fees, fills, queue model
-├── experiments/            # experiment configurations and evaluation
-├── research/               # literature review and hypotheses
-├── reports/                # generated experiment reports
-├── tests/                  # unit, integration, and determinism tests
-├── configs/                # T0/T1/T2/T3 configurations
-├── scripts/                # utility and experiment scripts
-├── docs/                   # project documentation
+├── data/                 # Local source datasets; large data excluded
+├── configs/              # Experiment configurations
+├── docs/                 # Research protocols and deviation records
+├── research/
+│   ├── m8/               # M8 research notes and results
+│   └── m9/               # M9 research notes and curated results
+├── scripts/
+│   ├── m8/               # M8 analysis and replay scripts
+│   └── m9/               # M9 sampling, modelling and evaluation
 ├── src/
-│   └── merit/              # Python package
-├── README.md
+│   └── merit/            # Core Python package
+├── tests/                # Automated tests
+├── .github/workflows/    # GitHub Actions CI
 ├── pyproject.toml
-├── LICENSE
-└── .gitignore
+├── README.md
+└── LICENSE
 ```
 
-## Current Status
+## Historical research documents
 
-**Research status: M8 empirical checkpoint completed; economic generalization remains open.**
+The repository retains earlier experiments as research history. They should not be confused with the latest consolidated cross-date report.
 
-The repository has progressed beyond the original infrastructure-only phase. The current codebase includes:
+- M8 research protocol
+- M8 research log
+- Earlier M9 Date 1 results
+- Earlier M9 v1 experiment snapshot
 
-- Local L2 order-book reconstruction
-- Event-driven market replay
-- Microstructure and depth features
-- Baseline market-making strategy
-- Execution latency, participation, and queue models
-- Portfolio accounting and risk limits
-- M8 research configuration and frozen mechanism
-- M8 empirical checkpoint and reproducibility artifacts
-- Additional M9, M10, and M11 research artifacts
+The earlier M9 documents describe single-date experiments and, in places, historical methodology or test counts. Use `research/final_report.md` for the current consolidated findings and limitations.
 
-The M8 checkpoint reports evidence that the frozen `relative_spread_pct × signed_imbalance` mechanism contains short-horizon conditional fill-quality information. The current research log does **not** establish a statistically robust economic P&L advantage over the baseline from the available single-day replay.
+## Limitations and next research step
 
-The documented next step is validation on additional independent data and continued implementation-consistency auditing rather than further tuning of the frozen mechanism.
+The current M9 cross-date economic evaluation is a candidate-level mark-to-market proxy with overlapping hypothetical quote opportunities. It does not implement a complete inventory-constrained order lifecycle, order-replacement interaction model, exit-cost model or realized liquidation simulation.
 
-See `docs/m8_research_protocol.md` and `research/m8/` for the frozen protocol, research log, and checkpoint details.
-## Long-Term Goal
+The central 0.5 bps fee is an assumed scenario input, not a documented venue-specific fee schedule. Conservative and optimistic scenarios use 1 bps and zero bps respectively.
 
-The objective is not to build the largest trading platform or to imitate an existing proprietary market maker.
+The economic proxy includes fully filled candidates only. Partial quantities associated with `ADVERSE` outcomes are excluded from the proxy and their associated fees are not included.
 
-The objective is to understand market making deeply enough to:
+The current comparison reports USD proxy payoff per selected candidate, not the originally planned net payoff in bps of notional. It uses a 60-second block bootstrap; a 300-second sensitivity analysis is not complete.
 
-1. Build a trustworthy experimental environment.
-2. Develop a clearly defined market-making mechanism.
-3. Evaluate it against meaningful baselines.
-4. Determine where it works and where it fails.
-5. Establish whether its effect generalizes across a diverse equity universe.
-6. Produce a reproducible research artifact that may eventually support a technical report, preprint, or peer-reviewed publication.
+The July training split excludes a two-second decision-time band around its chronological boundary. It does not implement the original five-second, label-aware purge-and-embargo requirement.
+
+The next substantive research extension would be an M9.2 economic-value model:
+
+```text
+E[net payoff | x] = P(fill | x) × E[net markout | fill, x]
+```
+
+That work should include:
+
+- a shared and tested label-aware five-second purged split
+- a proper never-quote baseline
+- partial-fill accounting
+- a notional-normalized primary metric
+- documented fee assumptions
+- 60- and 300-second block bootstrap analysis
+- genuinely untouched evaluation dates
+
+These are future research requirements, not completed features of this release.
+
+## Final research position
+
+MERIT demonstrates an end-to-end applied research workflow over event-driven financial data: reconstructing market state, engineering temporal features, modelling event outcomes, evaluating downstream decisions, auditing timestamps, quantifying uncertainty and maintaining automated software tests.
+
+The main ML lesson is that predicting fills is not the same as predicting economic value.
+
+M9 selected more full fills than M8 in the frozen-threshold comparison, but it did not establish better economic value. The retrospective activity-matched diagnostic was worse than M8 under the tested proxy assumptions.
+
+The evidence supports an exploratory research conclusion, not a profitable strategy or a broad market-generalization claim.
+
+## License
+
+This project is released under the MIT License. See `LICENSE`.

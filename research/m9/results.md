@@ -2,6 +2,11 @@
 
 ## Status
 
+**Historical research snapshot — M9 Date 1.**
+
+> This document records the earlier single-date M9 analysis using 30 July 2019 data. Its statement that independent-date validation was deferred reflects the status of that experiment at the time it was written. The August 2019 cross-date evaluation was conducted later.
+> See [the consolidated final report](final_report.md) for the current findings and limitations.
+
 **Research Complete — Date1**
 
 Dataset:
